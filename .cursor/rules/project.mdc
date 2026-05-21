@@ -1,0 +1,13 @@
+---
+description: Core project conventions (always on)
+alwaysApply: true
+---
+
+# OpenStax Biology RAG
+
+- Code: `src/openstax_biology/`; thin CLIs in `scripts/`
+- Pydantic v2 for `Chunk`, `PageDocument`, `EmbeddingRecord`
+- Chunk IDs: `{book_id}:{slug}:{page_seq}` — deterministic
+- Dedupe URLs in `data/manifest.json`
+- Python 3.11+; `ruff check` before done
+- Docs: [docs/SPEC.md](../../docs/SPEC.md) · [docs/DESIGN.md](../../docs/DESIGN.md)

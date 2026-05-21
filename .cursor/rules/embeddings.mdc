@@ -1,0 +1,12 @@
+---
+description: Jina embeddings and Chroma storage
+globs: src/openstax_biology/embeddings/**, scripts/embed.py, tests/**/test_jina_embedder.py, tests/**/test_chroma_store.py
+alwaysApply: false
+---
+
+# Embeddings (scoped)
+
+Follow [docs/DESIGN.md](../../docs/DESIGN.md) § Retrieval strategy (Embeddings, Vector store).
+
+- Mock HTTP in tests (respx); no live Jina in unit tests
+- Collection `biology_chunks` under `data/chroma/`

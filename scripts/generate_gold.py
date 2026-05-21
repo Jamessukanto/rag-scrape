@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""Generate eval/gold.jsonl from curated question -> chunk mappings."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from openstax_biology.eval.dataset import load_fixture_chunk_ids
+from openstax_biology.paths import EVAL_GOLD
+
+GOLD_PATH = EVAL_GOLD
+
+# Curated cases: question must be answerable from relevant_chunk_ids text.
+CASES: list[dict] = [
+    # Ch 27 - Animal Kingdom
+    {
+        "id": "ch27-evolution-01",
+        "question": "Where did animal evolution begin according to the textbook?",
+        "relevant_chunk_ids": ["biology:27-introduction:1"],
+        "reference_answer": "Animal evolution began in the ocean over 600 million years ago.",
+        "chapter": "27",
+        "slug": "27-introduction",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch27-features-01",
+        "question": "How do animal cells differ from plant and fungal cells?",
+        "relevant_chunk_ids": ["biology:27-1-features-of-the-animal-kingdom:2"],
+        "reference_answer": "Animal cells lack cell walls and have gap junctions and specialized tissues like nerve and muscle.",
+        "chapter": "27",
+        "slug": "27-1-features-of-the-animal-kingdom",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch27-symmetry-01",
+        "question": "What types of body symmetry are shown for sponge, jellyfish, and butterfly in the symmetry figure?",
+        "relevant_chunk_ids": ["biology:27-2-features-used-to-classify-animals:2"],
+        "reference_answer": "Sponge is asymmetrical; jellyfish and anemone are radially symmetrical; butterfly is bilaterally symmetrical.",
+        "chapter": "27",
+        "slug": "27-2-features-used-to-classify-animals",
+        "difficulty": "medium",
+        "query_type": "figure",
+    },
+    # Ch 29 - Vertebrates
+    {
+        "id": "ch29-chordates-01",
+        "question": "What phylum do vertebrates belong to?",
+        "relevant_chunk_ids": ["biology:29-1-chordates:0"],
+        "reference_answer": "Vertebrates belong to phylum Chordata.",
+        "chapter": "29",
+        "slug": "29-1-chordates",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch29-vertebrates-01",
+        "question": "How many vertebrate species have been described?",
+        "relevant_chunk_ids": ["biology:29-introduction:1"],
+        "reference_answer": "More than 62,000 vertebrate species have been described.",
+        "chapter": "29",
+        "slug": "29-introduction",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch29-primates-01",
+        "question": "What distinguishes hominins from other primates?",
+        "relevant_chunk_ids": ["biology:29-7-the-evolution-of-primates:0"],
+        "reference_answer": "Hominins include humans and their ancestors, and are characterized in part by an upright posture and bipedal locomotion.",
+        "chapter": "29",
+        "slug": "29-7-the-evolution-of-primates",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    # Ch 33 - Form and Function
+    {
+        "id": "ch33-tissues-01",
+        "question": "What are the four primary types of animal tissues?",
+        "relevant_chunk_ids": ["biology:33-2-animal-primary-tissues:0"],
+        "reference_answer": "Epithelial, connective, muscle, and nervous tissues.",
+        "chapter": "33",
+        "slug": "33-2-animal-primary-tissues",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch33-symmetry-01",
+        "question": "Which animal in Figure 33.2 has bilateral symmetry?",
+        "relevant_chunk_ids": ["biology:33-1-animal-form-and-function:1"],
+        "reference_answer": "The goat has bilateral symmetry.",
+        "chapter": "33",
+        "slug": "33-1-animal-form-and-function",
+        "difficulty": "medium",
+        "query_type": "figure",
+    },
+    {
+        "id": "ch33-homeostasis-01",
+        "question": "What is homeostasis?",
+        "relevant_chunk_ids": ["biology:33-3-homeostasis:0"],
+        "reference_answer": "Homeostasis is the steady state of body systems that living organisms maintain.",
+        "chapter": "33",
+        "slug": "33-3-homeostasis",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    # Ch 34 - Digestive
+    {
+        "id": "ch34-nutrients-01",
+        "question": "Why must animals consume other organisms for nutrition?",
+        "relevant_chunk_ids": ["biology:34-1-digestive-systems:0"],
+        "reference_answer": "Animals obtain nutrition from consumption of other organisms; they cannot synthesize all required molecules like plants.",
+        "chapter": "34",
+        "slug": "34-1-digestive-systems",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch34-elimination-01",
+        "question": "What role does the colon play in elimination?",
+        "relevant_chunk_ids": ["biology:34-3-digestive-system-processes:3"],
+        "reference_answer": "The colon reabsorbs water from undigested material before feces are stored in the rectum.",
+        "chapter": "34",
+        "slug": "34-3-digestive-system-processes",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch34-atp-01",
+        "question": "How is ATP produced in cellular respiration?",
+        "relevant_chunk_ids": ["biology:34-2-nutrition-and-energy-production:2"],
+        "reference_answer": "ATP is produced through oxidative phosphorylation using the electron transport chain.",
+        "chapter": "34",
+        "slug": "34-2-nutrition-and-energy-production",
+        "difficulty": "hard",
+        "query_type": "factual",
+    },
+    # Ch 35 - Nervous
+    {
+        "id": "ch35-neuron-01",
+        "question": "What are the main parts of a neuron?",
+        "relevant_chunk_ids": ["biology:35-1-neurons-and-glial-cells:3"],
+        "reference_answer": "Cell body, dendrites, and axon.",
+        "chapter": "35",
+        "slug": "35-1-neurons-and-glial-cells",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch35-synapse-01",
+        "question": "What is a synapse?",
+        "relevant_chunk_ids": ["biology:35-2-how-neurons-communicate:0"],
+        "reference_answer": "A synapse is the junction between two neurons where communication occurs.",
+        "chapter": "35",
+        "slug": "35-2-how-neurons-communicate",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch35-cranial-01",
+        "question": "How many cranial nerves does the human brain contain?",
+        "relevant_chunk_ids": ["biology:35-4-the-peripheral-nervous-system:2"],
+        "reference_answer": "Twelve cranial nerves.",
+        "chapter": "35",
+        "slug": "35-4-the-peripheral-nervous-system",
+        "difficulty": "medium",
+        "query_type": "figure",
+    },
+    # Ch 36 - Sensory
+    {
+        "id": "ch36-reception-01",
+        "question": "What is reception in sensory processes?",
+        "relevant_chunk_ids": ["biology:36-1-sensory-processes:1"],
+        "reference_answer": "Reception is activation of sensory receptors by stimuli such as touch or light.",
+        "chapter": "36",
+        "slug": "36-1-sensory-processes",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch36-pain-01",
+        "question": "What is nociception?",
+        "relevant_chunk_ids": ["biology:36-2-somatosensation:4"],
+        "reference_answer": "Nociception is neural processing of injurious stimuli in response to tissue damage.",
+        "chapter": "36",
+        "slug": "36-2-somatosensation",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch36-olfactory-01",
+        "question": "Where do olfactory signals travel after the olfactory bulb?",
+        "relevant_chunk_ids": ["biology:36-3-taste-and-smell:3"],
+        "reference_answer": "To olfactory cortex, frontal cortex, thalamus, amygdala, and hypothalamus.",
+        "chapter": "36",
+        "slug": "36-3-taste-and-smell",
+        "difficulty": "hard",
+        "query_type": "factual",
+    },
+    # Ch 37 - Endocrine
+    {
+        "id": "ch37-hormone-types-01",
+        "question": "What are the two main types of hormones based on chemical structure?",
+        "relevant_chunk_ids": ["biology:37-1-types-of-hormones:0"],
+        "reference_answer": "Lipid-derived hormones and amino acid-derived hormones.",
+        "chapter": "37",
+        "slug": "37-1-types-of-hormones",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch37-receptors-01",
+        "question": "What determines a cell's sensitivity to a hormone?",
+        "relevant_chunk_ids": ["biology:37-2-how-hormones-work:0"],
+        "reference_answer": "The number of receptors that respond to that hormone.",
+        "chapter": "37",
+        "slug": "37-2-how-hormones-work",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch37-neural-stimuli-01",
+        "question": "What are neural stimuli in hormone regulation?",
+        "relevant_chunk_ids": ["biology:37-4-regulation-of-hormone-production:4"],
+        "reference_answer": "Neural stimuli are when the nervous system directly stimulates endocrine glands to release hormones.",
+        "chapter": "37",
+        "slug": "37-4-regulation-of-hormone-production",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch37-glands-table-01",
+        "question": "Which hormone is associated with the thyroid gland?",
+        "relevant_chunk_ids": ["biology:37-5-endocrine-glands:8"],
+        "reference_answer": "Thyroid hormones (thyroxine and triiodothyronine).",
+        "chapter": "37",
+        "slug": "37-5-endocrine-glands",
+        "difficulty": "medium",
+        "query_type": "table",
+    },
+    # Ch 38 - Muscular/Skeletal
+    {
+        "id": "ch38-skeletal-01",
+        "question": "What are the main functions of a skeletal system?",
+        "relevant_chunk_ids": ["biology:38-1-types-of-skeletal-systems:0"],
+        "reference_answer": "Support the body, protect internal organs, and allow movement.",
+        "chapter": "38",
+        "slug": "38-1-types-of-skeletal-systems",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch38-bone-cells-01",
+        "question": "What is the role of osteoclasts?",
+        "relevant_chunk_ids": ["biology:38-2-bone:8"],
+        "reference_answer": "Osteoclasts remove bone structure by releasing lysosomal enzymes and acids.",
+        "chapter": "38",
+        "slug": "38-2-bone",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch38-muscle-01",
+        "question": "What happens during the power stroke of muscle contraction?",
+        "relevant_chunk_ids": ["biology:38-4-muscle-contraction-and-locomotion:4"],
+        "reference_answer": "Myosin heads bind actin, pull the thin filament, and hydrolyze ATP.",
+        "chapter": "38",
+        "slug": "38-4-muscle-contraction-and-locomotion",
+        "difficulty": "hard",
+        "query_type": "factual",
+    },
+    # Ch 39 - Respiratory
+    {
+        "id": "ch39-gas-exchange-01",
+        "question": "What is the primary function of the respiratory system?",
+        "relevant_chunk_ids": ["biology:39-1-systems-of-gas-exchange:0"],
+        "reference_answer": "Deliver oxygen to body tissues and remove carbon dioxide.",
+        "chapter": "39",
+        "slug": "39-1-systems-of-gas-exchange",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch39-hemoglobin-01",
+        "question": "What protein in red blood cells carries oxygen?",
+        "relevant_chunk_ids": ["biology:39-4-transport-of-gases-in-human-bodily-fluids:1"],
+        "reference_answer": "Hemoglobin.",
+        "chapter": "39",
+        "slug": "39-4-transport-of-gases-in-human-bodily-fluids",
+        "difficulty": "easy",
+        "query_type": "figure",
+    },
+    {
+        "id": "ch39-breathing-01",
+        "question": "What is tidal volume?",
+        "relevant_chunk_ids": ["biology:39-3-breathing:0"],
+        "reference_answer": "The amount of air inhaled or exhaled in a normal breath.",
+        "chapter": "39",
+        "slug": "39-3-breathing",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    # Ch 40 - Circulatory
+    {
+        "id": "ch40-circulatory-01",
+        "question": "What does the circulatory system transport?",
+        "relevant_chunk_ids": ["biology:40-1-overview-of-the-circulatory-system:0"],
+        "reference_answer": "Nutrients, gases, hormones, and waste products.",
+        "chapter": "40",
+        "slug": "40-1-overview-of-the-circulatory-system",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch40-blood-01",
+        "question": "What are the cellular components of blood?",
+        "relevant_chunk_ids": ["biology:40-2-components-of-the-blood:0"],
+        "reference_answer": "Red blood cells, white blood cells, and platelets.",
+        "chapter": "40",
+        "slug": "40-2-components-of-the-blood",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch40-heart-01",
+        "question": "How many chambers does the human heart have?",
+        "relevant_chunk_ids": ["biology:40-3-mammalian-heart-and-blood-vessels:0"],
+        "reference_answer": "Four chambers.",
+        "chapter": "40",
+        "slug": "40-3-mammalian-heart-and-blood-vessels",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    # Ch 41 - Osmoregulation
+    {
+        "id": "ch41-osmosis-01",
+        "question": "What is osmosis?",
+        "relevant_chunk_ids": ["biology:41-1-osmoregulation-and-osmotic-balance:0"],
+        "reference_answer": "Diffusion of water across a membrane in response to osmotic pressure.",
+        "chapter": "41",
+        "slug": "41-1-osmoregulation-and-osmotic-balance",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch41-kidney-01",
+        "question": "What is the functional unit of the kidney?",
+        "relevant_chunk_ids": ["biology:41-2-the-kidneys-and-osmoregulatory-organs:0"],
+        "reference_answer": "The nephron.",
+        "chapter": "41",
+        "slug": "41-2-the-kidneys-and-osmoregulatory-organs",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch41-adh-01",
+        "question": "What hormone affects osmoregulation and where is it produced?",
+        "relevant_chunk_ids": ["biology:41-5-hormonal-control-of-osmoregulatory-functions:1"],
+        "reference_answer": "ADH (antidiuretic hormone) from the posterior pituitary affects water reabsorption.",
+        "chapter": "41",
+        "slug": "41-5-hormonal-control-of-osmoregulatory-functions",
+        "difficulty": "medium",
+        "query_type": "table",
+    },
+    # Ch 42 - Immune
+    {
+        "id": "ch42-innate-01",
+        "question": "What is innate immunity?",
+        "relevant_chunk_ids": ["biology:42-1-innate-immune-response:0"],
+        "reference_answer": "Innate immunity occurs naturally by birth and is nonspecific.",
+        "chapter": "42",
+        "slug": "42-1-innate-immune-response",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch42-antibodies-01",
+        "question": "What are antibodies?",
+        "relevant_chunk_ids": ["biology:42-3-antibodies:0"],
+        "reference_answer": "Proteins produced by B cells that bind specific antigens.",
+        "chapter": "42",
+        "slug": "42-3-antibodies",
+        "difficulty": "medium",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch42-adaptive-01",
+        "question": "How does adaptive immunity differ from innate immunity?",
+        "relevant_chunk_ids": ["biology:42-2-adaptive-immune-response:0"],
+        "reference_answer": "Adaptive immunity is specific, has memory, and involves lymphocytes.",
+        "chapter": "42",
+        "slug": "42-2-adaptive-immune-response",
+        "difficulty": "medium",
+        "query_type": "comparison",
+    },
+    # Ch 43 - Reproduction
+    {
+        "id": "ch43-reproduction-01",
+        "question": "What are the two methods of animal reproduction?",
+        "relevant_chunk_ids": ["biology:43-1-reproduction-methods:0"],
+        "reference_answer": "Asexual and sexual reproduction.",
+        "chapter": "43",
+        "slug": "43-1-reproduction-methods",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch43-fertilization-01",
+        "question": "What is fertilization?",
+        "relevant_chunk_ids": ["biology:43-2-fertilization:0"],
+        "reference_answer": "Union of haploid gametes to form a diploid zygote.",
+        "chapter": "43",
+        "slug": "43-2-fertilization",
+        "difficulty": "easy",
+        "query_type": "factual",
+    },
+    {
+        "id": "ch43-contraception-01",
+        "question": "What is the typical failure rate of male condoms according to the contraception table?",
+        "relevant_chunk_ids": ["biology:43-5-human-pregnancy-and-birth:5"],
+        "reference_answer": "15 to 24 percent over 12 months in typical use.",
+        "chapter": "43",
+        "slug": "43-5-human-pregnancy-and-birth",
+        "difficulty": "medium",
+        "query_type": "table",
+    },
+    # Negative / out-of-scope
+    {
+        "id": "neg-photosynthesis-01",
+        "question": "How does photosynthesis convert light energy into chemical energy in chloroplasts?",
+        "relevant_chunk_ids": [],
+        "reference_answer": "",
+        "chapter": "",
+        "slug": "",
+        "difficulty": "easy",
+        "query_type": "negative",
+    },
+    {
+        "id": "neg-plant-cell-01",
+        "question": "What is the function of the plant cell wall made of cellulose?",
+        "relevant_chunk_ids": [],
+        "reference_answer": "",
+        "chapter": "",
+        "slug": "",
+        "difficulty": "easy",
+        "query_type": "negative",
+    },
+    {
+        "id": "neg-mitosis-01",
+        "question": "Describe the stages of mitosis in onion root tip cells.",
+        "relevant_chunk_ids": [],
+        "reference_answer": "",
+        "chapter": "",
+        "slug": "",
+        "difficulty": "medium",
+        "query_type": "negative",
+    },
+    {
+        "id": "neg-quantum-01",
+        "question": "Explain quantum tunneling in semiconductor physics.",
+        "relevant_chunk_ids": [],
+        "reference_answer": "",
+        "chapter": "",
+        "slug": "",
+        "difficulty": "hard",
+        "query_type": "negative",
+    },
+]
+
+
+def main() -> None:
+    chunk_ids = load_fixture_chunk_ids()
+    for case in CASES:
+        for cid in case["relevant_chunk_ids"]:
+            if cid not in chunk_ids:
+                print(f"Missing chunk: {cid} for {case['id']}", file=sys.stderr)
+                sys.exit(1)
+
+    GOLD_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with GOLD_PATH.open("w", encoding="utf-8") as f:
+        for case in CASES:
+            row = {**case, "query_embedding": None}
+            f.write(json.dumps(row) + "\n")
+    print(f"Wrote {len(CASES)} cases to {GOLD_PATH}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+---
+description: Non-overlapping chunk invariants
+globs: src/openstax_biology/chunking/**, tests/**/test_chunker.py
+alwaysApply: false
+---
+
+# Chunking (scoped)
+
+Follow [docs/DESIGN.md](../../docs/DESIGN.md) § Retrieval strategy (Chunking).
+
+- **No overlap** (no shared sentences)
+- `figure` / `table` / `callout` → one chunk each
+- Global `prev_id` / `next_id` in manifest order

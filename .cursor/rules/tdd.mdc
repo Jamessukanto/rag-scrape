@@ -1,0 +1,12 @@
+---
+description: TDD when editing Python source or tests
+globs: src/**/*.py, tests/**/*.py
+alwaysApply: false
+---
+
+# TDD (scoped — not global)
+
+1. Failing test first, then minimal implementation
+2. `pytest` must fail for the *expected* reason before you implement
+3. Do not weaken or delete tests without explicit approval
+4. Green: `pytest` + `ruff check`

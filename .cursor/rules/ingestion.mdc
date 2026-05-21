@@ -1,0 +1,14 @@
+---
+description: Ingestion and crawl behavior
+globs: src/openstax_biology/ingest/**, scripts/ingest.py, tests/**/test_discover.py, tests/**/test_fetch.py, tests/**/test_parse.py, tests/**/test_clean.py
+alwaysApply: false
+---
+
+# Ingestion (scoped)
+
+See [docs/DESIGN.md](../../docs/DESIGN.md) § Ingest.
+
+- Rate limit ~1 req/s; cache `data/raw/{slug}.html`
+- Skip fetch if cached unless `--force`
+- Never commit `data/` or `.env`
+- `manifest.json` lists chapter numbers only; discover pulls intro + numbered sections from page JSON

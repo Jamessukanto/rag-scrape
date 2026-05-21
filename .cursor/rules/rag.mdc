@@ -1,0 +1,13 @@
+---
+description: RAG retrieval and chat behavior
+globs: src/openstax_biology/rag/**, scripts/chat.py, tests/**/test_retriever.py, tests/**/test_agent.py
+alwaysApply: false
+---
+
+# RAG (scoped)
+
+Follow [docs/DESIGN.md](../../docs/DESIGN.md) § Retrieval strategy and § Prompt engineering.
+
+- Answer only from context; cite `source_url`
+- Retrieval-only (see docs/SPEC.md compliance)
+- CLI Q&A logs to data/rag_cli_log.md (not docs/CHAT_TRANSCRIPT.md)

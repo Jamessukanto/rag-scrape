@@ -1,0 +1,16 @@
+{
+  "profile": "default",
+  "gates_retrieval": {
+    "recall_at_5_p50_min": 0.55,
+    "precision_at_5_p50_min": 0.18,
+    "mrr_at_5_p50_min": 0.50,
+    "ndcg_at_5_p50_min": 0.55
+  },
+  "gates_full": {
+    "faithfulness_p50_min": 0.70,
+    "faithfulness_p95_min": 0.55,
+    "answer_relevancy_p50_min": 0.70,
+    "context_precision_p50_min": 0.65,
+    "latency_ms_p95_max": 5000
+  }
+}
