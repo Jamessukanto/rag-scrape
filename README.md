@@ -2,6 +2,17 @@
 
 Terminal Q&A over [OpenStax Biology (1st edition)](https://openstax.org/books/biology/pages/): index the textbook, retrieve matching sections, answer with citations ([docs/SPEC.md](docs/SPEC.md) · [docs/DESIGN.md](docs/DESIGN.md)).
 
+## Submission deliverables
+
+| Item | Location |
+|------|----------|
+| **GitHub repo link** | https://github.com/Jamessukanto/rag-scrape |
+| **Application code** | In repo (`src/`, `scripts/`, `Makefile`, etc.) |
+| **Implementation plan** | [docs/SPEC.md](docs/SPEC.md) + [docs/DESIGN.md](docs/DESIGN.md) |
+| **AI assistant transcript** | [docs/CHAT_TRANSCRIPT.md](docs/CHAT_TRANSCRIPT.md) |
+
+Regenerate the transcript after more Cursor sessions: `python scripts/export_cursor_transcript.py`
+
 ## Quick start
 
 ```bash
